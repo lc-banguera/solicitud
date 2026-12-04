@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${tituloVista})}"></head>
+<body>
+<svg th:replace="~{fragments/layout :: sprite}"></svg>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header th:replace="~{fragments/layout :: cabecera}"></header>
+
+<main id="contenido" class="contenedor">
+  <div class="cabeza">
+    <h1 th:text="${tituloVista}">Solicitudes pendientes</h1>
+    <p class="bajada" th:if="${vista == 'pendientes' and pendientes > 0}">
+      <b th:text="${pendientes}">10</b>
+      <span th:text="${pendientes == 1 ? 'solicitud espera' : 'solicitudes esperan'}">solicitudes esperan</span> una decisión.
+      <span th:if="${masAntigua != null}">La más antigua llegó <span th:text="${@formato.relativo(masAntigua)}">hace 2 semanas</span>.</span>
+    </p>
+    <p class="bajada" th:if="${vista == 'pendientes' and pendientes == 0}">No tienes nada por revisar.</p>
+    <p class="bajada" th:if="${vista != 'pendientes'}">Consulta quién decidió, cuándo y por qué.</p>
+  </div>
+
+  <div class="alerta alerta-error" role="alert" th:if="${error != null}" th:text="${error}">Mensaje de error</div>
+
+  <div class="barra">
+    <nav class="tabs" aria-label="Filtrar por estado">
+      <a class="tab" th:href="@{/(vista='pendientes')}" th:classappend="${vista == 'pendientes'} ? 'activo'" th:aria-current="${vista == 'pendientes'} ? 'page'">Pendientes <span class="tab-n" th:text="${pendientes}">10</span></a>
+      <a class="tab" th:href="@{/(vista='aprobadas')}" th:classappend="${vista == 'aprobadas'} ? 'activo'" th:aria-current="${vista == 'aprobadas'} ? 'page'">Aprobadas <span class="tab-n" th:text="${aprobadas}">8</span></a>
+      <a class="tab" th:href="@{/(vista='rechazadas')}" th:classappend="${vista == 'rechazadas'} ? 'activo'" th:aria-current="${vista == 'rechazadas'} ? 'page'">Rechazadas <span class="tab-n" th:text="${rechazadas}">5</span></a>
+      <a class="tab" th:href="@{/(vista='todas')}" th:classappend="${vista == 'todas'} ? 'activo'" th:aria-current="${vista == 'todas'} ? 'page'">Todas <span class="tab-n" th:text="${total}">23</span></a>
+    </nav>
+    <div class="filtros" th:if="${!#lists.isEmpty(solicitudes)}">
+      <label class="buscar">
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <span class="solo-lectores">Buscar solicitudes</span>
+        <input id="buscar" type="search" placeholder="Buscar solicitud" autocomplete="off">
+      </label>
+      <label class="selector" th:if="${#lists.size(tipos) > 1}">
+        <span class="solo-lectores">Filtrar por tipo</span>
+        <select id="filtro-tipo">
+          <option value="">Todos los tipos</option>
+          <option th:each="t : ${tipos}" th:value="${t}" th:text="${t}">Certificado laboral</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <section class="lista-caja" aria-label="Listado de solicitudes">
+    <div class="lista-cab" aria-hidden="true" th:if="${!#lists.isEmpty(solicitudes)}">
+      <span>Solicitante</span><span>Tipo</span><span>Recibida</span><span>Estado</span><span></span>
+    </div>
+    <ul class="lista" id="lista" th:if="${!#lists.isEmpty(solicitudes)}">
+      <li th:each="s : ${solicitudes}" data-fila th:attr="data-texto=${s.solicitante + ' ' + s.correo + ' ' + s.tipo}, data-tipo=${s.tipo}">
+        <a class="fila" th:href="@{/solicitudes/{id}(id=${s.id})}">
+          <span class="persona">
+            <span class="avatar" aria-hidden="true" th:style="'--h:' + ${@formato.tono(s.solicitante)}" th:text="${@formato.iniciales(s.solicitante)}">LM</span>
+            <span class="persona-texto">
+              <strong th:text="${s.solicitante}">Laura Méndez</strong>
+              <small th:text="${s.correo}">laura.mendez@example.com</small>
+            </span>
+          </span>
+          <span class="celda celda-tipo" th:text="${s.tipo}">Certificado laboral</span>
+          <span class="celda celda-fecha">
+            <span th:text="${@formato.relativo(s.fechaSolicitud)}" th:title="${@formato.fechaHora(s.fechaSolicitud)}"
+                  th:classappend="${s.estado.name() == 'PENDIENTE' and @formato.dias(s.fechaSolicitud) >= 10} ? 'espera-larga'">hace 2 horas</span>
+            <small th:text="${@formato.fecha(s.fechaSolicitud)}">4 dic 2026</small>
+          </span>
+          <span class="celda-estado"><span class="badge" th:classappend="'badge-' + ${s.estado.clase}" th:text="${s.estado.etiqueta}">Pendiente</span></span>
+          <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </a>
+      </li>
+    </ul>
+
+    <div class="vacio" th:if="${#lists.isEmpty(solicitudes)}">
+      <span class="vacio-icono" aria-hidden="true"><svg class="i"><use href="#i-inbox"/></svg></span>
+      <strong th:text="${vista == 'pendientes'} ? 'No quedan solicitudes por revisar' : 'Aquí aún no hay solicitudes'">No quedan solicitudes por revisar</strong>
+      <p th:text="${vista == 'pendientes'} ? 'Cuando llegue una nueva aparecerá en esta bandeja.' : 'Las decisiones que tomes aparecerán en esta lista.'">Cuando llegue una nueva aparecerá en esta bandeja.</p>
+      <a class="btn btn-suave" th:if="${vista == 'pendientes'}" th:href="@{/(vista='todas')}">Ver el historial</a>
+    </div>
+
+    <div class="vacio" id="sin-resultados" hidden>
+      <span class="vacio-icono" aria-hidden="true"><svg class="i"><use href="#i-search"/></svg></span>
+      <strong>Ninguna solicitud coincide</strong>
+      <p>Prueba con otro nombre o quita el filtro de tipo.</p>
+    </div>
+
+    <div class="lista-pie" th:if="${!#lists.isEmpty(solicitudes)}">
+      Mostrando <b id="contador" th:text="${#lists.size(solicitudes)}">10</b> de <span th:text="${#lists.size(solicitudes)}">10</span>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" th:if="${aviso != null}">
+  <svg class="i" aria-hidden="true"><use href="#i-check"/></svg>
+  <span th:text="${aviso}">Solicitud aprobada.</span>
+  <button type="button" class="toast-cerrar" data-cerrar-toast aria-label="Cerrar aviso"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+</div>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${solicitud.codigo})}"></head>
+<body>
+<svg th:replace="~{fragments/layout :: sprite}"></svg>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header th:replace="~{fragments/layout :: cabecera}"></header>
+
+<main id="contenido" class="contenedor contenedor-detalle">
+  <a class="volver" th:href="@{/(vista=${solicitud.estado.name() == 'PENDIENTE' ? 'pendientes' : 'todas'})}">
+    <svg class="i" aria-hidden="true"><use href="#i-back"/></svg>
+    <span th:text="${solicitud.estado.name() == 'PENDIENTE' ? 'Pendientes' : 'Historial'}">Pendientes</span>
+  </a>
+
+  <div class="cabeza cabeza-detalle">
+    <div>
+      <p class="codigo" th:text="${solicitud.codigo}">SOL-0007</p>
+      <h1 th:text="${solicitud.tipo}">Certificado laboral</h1>
+    </div>
+    <span class="badge badge-grande" th:classappend="'badge-' + ${solicitud.estado.clase}" th:text="${solicitud.estado.etiqueta}">Pendiente</span>
+  </div>
+
+  <div class="alerta alerta-error" role="alert" th:if="${error != null}" th:text="${error}">Mensaje de error</div>
+
+  <div class="detalle-grid">
+    <article class="hoja">
+      <dl class="datos">
+        <div class="dato">
+          <dt>Solicitante</dt>
+          <dd class="dato-persona">
+            <span class="avatar" aria-hidden="true" th:style="'--h:' + ${@formato.tono(solicitud.solicitante)}" th:text="${@formato.iniciales(solicitud.solicitante)}">LM</span>
+            <span th:text="${solicitud.solicitante}">Laura Méndez</span>
+          </dd>
+        </div>
+        <div class="dato">
+          <dt>Correo</dt>
+          <dd><a class="enlace" th:href="${'mailto:' + solicitud.correo}" th:text="${solicitud.correo}">laura@example.com</a></dd>
+        </div>
+        <div class="dato">
+          <dt>Recibida</dt>
+          <dd><span th:text="${@formato.fechaHora(solicitud.fechaSolicitud)}">4 dic 2026, 01:23</span> <span class="tenue">(<span th:text="${@formato.relativo(solicitud.fechaSolicitud)}">hace 2 horas</span>)</span></dd>
+        </div>
+      </dl>
+
+      <section class="bloque">
+        <h2>Lo que pide</h2>
+        <p class="texto-detalle" th:text="${solicitud.detalle}">Detalle de la solicitud.</p>
+      </section>
+
+      <section class="bloque">
+        <h2>Historial</h2>
+        <ol class="linea">
+          <li class="paso paso-hecho">
+            <span class="paso-punto" aria-hidden="true"></span>
+            <div><strong>Solicitud recibida</strong><small th:text="${@formato.fechaHora(solicitud.fechaSolicitud)}">4 dic 2026, 01:23</small></div>
+          </li>
+          <li class="paso" th:if="${solicitud.estado.name() == 'PENDIENTE'}">
+            <span class="paso-punto paso-punto-vacio" aria-hidden="true"></span>
+            <div><strong>Esperando decisión</strong><small>Aún nadie la ha revisado.</small></div>
+          </li>
+          <li class="paso paso-hecho" th:if="${solicitud.estado.name() != 'PENDIENTE'}" th:classappend="'paso-' + ${solicitud.estado.clase}">
+            <span class="paso-punto" aria-hidden="true"></span>
+            <div>
+              <strong><span th:text="${solicitud.estado.etiqueta}">Aprobada</span> por <span th:text="${solicitud.administrador}">Administrador</span></strong>
+              <small th:text="${@formato.fechaHora(solicitud.fechaDecision)}">5 dic 2026, 09:10</small>
+            </div>
+          </li>
+        </ol>
+      </section>
+    </article>
+
+    <aside class="decision" th:if="${solicitud.estado.name() == 'PENDIENTE'}">
+      <h2>Tu decisión</h2>
+      <p>Aprueba la solicitud o recházala explicando el motivo. Avisaremos a <b th:text="${solicitud.correo}">laura@example.com</b>.</p>
+      <div class="decision-botones">
+        <button type="button" class="btn btn-aprobar" data-decision="APROBADA">
+          <svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Aprobar
+        </button>
+        <button type="button" class="btn btn-rechazar" data-decision="RECHAZADA">
+          <svg class="i" aria-hidden="true"><use href="#i-x"/></svg> Rechazar
+        </button>
+      </div>
+      <p class="nota">Antes de guardar te pediremos confirmar.</p>
+    </aside>
+
+    <aside class="decision decision-cerrada" th:if="${solicitud.estado.name() != 'PENDIENTE'}">
+      <div class="sello" th:classappend="'sello-' + ${solicitud.estado.clase}" role="img"
+           th:attr="aria-label=${'Solicitud ' + #strings.toLowerCase(solicitud.estado.etiqueta)}">
+        <span class="sello-estado" th:text="${solicitud.estado.etiqueta}">Aprobada</span>
+        <span class="sello-fecha" th:text="${@formato.fecha(solicitud.fechaDecision)}">5 dic 2026</span>
+      </div>
+      <p class="decidio">Decidió <b th:text="${solicitud.administrador}">Administrador</b><br>
+        <span class="tenue" th:text="${@formato.fechaHora(solicitud.fechaDecision)}">5 dic 2026, 09:10</span></p>
+      <div class="motivo-guardado" th:if="${solicitud.motivo != null}">
+        <h3>Motivo registrado</h3>
+        <p th:text="${solicitud.motivo}">Motivo del rechazo.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<dialog id="dialogo" class="dialogo" aria-labelledby="dialogo-titulo"
+        th:if="${solicitud.estado.name() == 'PENDIENTE'}"
+        th:attr="data-codigo=${solicitud.codigo}, data-tipo=${solicitud.tipo}, data-solicitante=${solicitud.solicitante}, data-correo=${solicitud.correo}">
+  <form method="post" id="form-decision" novalidate th:action="@{/solicitudes/{id}/decision(id=${solicitud.id})}">
+    <input type="hidden" name="decision" id="decision-valor" value="APROBADA">
+    <h2 id="dialogo-titulo">Aprobar solicitud</h2>
+    <p id="dialogo-texto" class="dialogo-texto"></p>
+
+    <div id="bloque-motivo" hidden>
+      <label for="motivo">Motivo del rechazo</label>
+      <textarea id="motivo" name="motivo" maxlength="800" rows="4" disabled
+                placeholder="Explica qué falta o qué debe corregir el solicitante."></textarea>
+      <div class="motivo-pie">
+        <span class="campo-error" id="motivo-error" role="alert" hidden>Escribe el motivo para poder rechazar.</span>
+        <span class="contador" id="contador-motivo">0 / 800</span>
+      </div>
+    </div>
+
+    <div class="dialogo-acciones">
+      <button type="button" class="btn btn-suave" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-aprobar" id="confirmar">Confirmar aprobación</button>
+    </div>
+  </form>
+</dialog>
+
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>

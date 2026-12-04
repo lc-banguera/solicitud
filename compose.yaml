@@ -1,0 +1,38 @@
+# Solo la base de datos (desarrollo con bootRun):   docker compose up -d mariadb
+# Base de datos + aplicación en contenedor:         docker compose --profile app up --build
+services:
+  mariadb:
+    image: mariadb:11.4
+    container_name: solicitudes-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: solicitudes
+      MARIADB_USER: solicitudes
+      MARIADB_PASSWORD: solicitudes
+      MARIADB_ROOT_PASSWORD: cambiar_root_local
+    ports:
+      - "3306:3306"
+    volumes:
+      - solicitudes_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  app:
+    profiles: ["app"]
+    build: .
+    container_name: solicitudes-app
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mariadb://mariadb:3306/solicitudes
+      DB_USERNAME: solicitudes
+      DB_PASSWORD: solicitudes
+    ports:
+      - "8080:80"
+
+volumes:
+  solicitudes_data:

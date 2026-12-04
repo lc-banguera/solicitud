@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Algo salió mal')}"></head>
+<body>
+<svg th:replace="~{fragments/layout :: sprite}"></svg>
+<header th:replace="~{fragments/layout :: cabecera}"></header>
+<main id="contenido" class="contenedor contenedor-error">
+  <p class="codigo-error" th:text="${status != null ? status : 'Error'}">404</p>
+  <h1 th:text="${status == 404 ? 'No encontramos esa página' : 'Algo salió mal de nuestro lado'}">No encontramos esa página</h1>
+  <p class="bajada" th:text="${status == 404 ? 'El enlace puede estar incompleto o la solicitud ya no existe.' : 'No se guardó ningún cambio. Intenta de nuevo en unos minutos.'}">Descripción</p>
+  <a class="btn btn-primario" th:href="@{/}">Volver a la bandeja</a>
+</main>
+<footer th:replace="~{fragments/layout :: pie}"></footer>
+</body>
+</html>
